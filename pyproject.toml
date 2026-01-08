@@ -1,6 +1,6 @@
 [project]
 name = "ark-scraper-collector"
-version = "0.1.0"
+version = "1.0.0"
 description = "A Python scraper for extracting and publishing ARK Invest trade data to a Message Queue server"
 readme = "README.md"
 requires-python = ">=3.14"
