@@ -1,7 +1,7 @@
 name: Build & Publish Docker Image
 
 env:
-  DOCKERHUB_TAG: "schwitzd/routeros-backup"
+  DOCKERHUB_TAG: "schwitzd/ark-scraper-collector"
 
 on:
   workflow_dispatch:
