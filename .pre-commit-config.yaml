@@ -1,0 +1,9 @@
+repos:
+  - repo: local
+    hooks:
+      - id: uv-pytest
+        name: uv run pytest
+        entry: uv run pytest
+        language: system
+        pass_filenames: false
+        always_run: true

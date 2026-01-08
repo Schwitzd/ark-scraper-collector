@@ -1,0 +1,8 @@
+{
+    "python.autoComplete.extraPaths": [
+        ".venv/lib/python3.14/site-packages"
+    ],
+    "yaml.schemas": {
+        "https://www.schemastore.org/helmfile.json": "file:///home/daniel/Github/ark-scraper-collector/chart/templates/cronjob.yaml"
+    }
+}

@@ -1,0 +1,8 @@
+services:
+  ark-scraper-collector:
+    image: ark-scraper-collector:latest
+    network_mode: host
+    env_file:
+      - .env
+    working_dir: /app
+    command: ["python", "-m", "ark_scraper_collector.main"]
