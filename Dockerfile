@@ -15,19 +15,19 @@ WORKDIR /app
 # Bring in uv
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
 
-# Copy only dependency manifest first for better layer caching
-COPY pyproject.toml uv.lock ./
+# Create the Python Virtual Environment
+RUN uv venv "${VENV_PATH}"
 
 # Install dependencies into a virtual env
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev --no-install-project \
-    --python /usr/local/bin/python --venv "${VENV_PATH}"
+    --mount=type=bind,source=uv.lock,target=uv.lock \
+    --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
+    uv sync --frozen --no-dev --no-install-project
 
 # Copy application code and install the project
 COPY . .
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev \
-    --python /usr/local/bin/python --venv "${VENV_PATH}"
+    uv sync --frozen --no-dev
 
 # Stage 2: Runtime image
 FROM python:${PYTHON_VERSION}-slim
@@ -45,7 +45,7 @@ ARG APP_UID=10001
 ARG APP_GID=10001
 
 RUN groupadd -g "${APP_GID}" "${APP_GROUP}" \
- && useradd  -m -u "${APP_UID}" -g "${APP_GID}" -s /usr/sbin/nologin "${APP_USER}"
+ && useradd -m -u "${APP_UID}" -g "${APP_GID}" -s /usr/sbin/nologin "${APP_USER}"
 
 WORKDIR /app
 
