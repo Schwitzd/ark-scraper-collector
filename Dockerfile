@@ -6,6 +6,7 @@ FROM python:${PYTHON_VERSION}-slim AS builder
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
     VENV_PATH=/opt/venv \
+    UV_PROJECT_ENVIRONMENT=/opt/venv \
     UV_LINK_MODE=copy \
     UV_COMPILE_BYTECODE=1 \
     UV_CACHE_DIR=/root/.cache/uv
