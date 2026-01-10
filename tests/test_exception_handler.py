@@ -131,7 +131,7 @@ def test_send_exception_email_includes_traceback_when_enabled(monkeypatch) -> No
     assert "Traceback" in body
 
 
-def test_send_exception_email_logs_request_exception(monkeypatch, capsys) -> None:
+def test_send_exception_email_logs_request_exception(monkeypatch, caplog) -> None:
     exception_handler = _load_exception_handler(
         monkeypatch,
         {
@@ -145,10 +145,10 @@ def test_send_exception_email_logs_request_exception(monkeypatch, capsys) -> Non
 
     monkeypatch.setattr(exception_handler.requests, "post", fake_post)
 
-    exception_handler.send_exception_email(RuntimeError, RuntimeError("boom"), None)
+    with caplog.at_level(logging.ERROR):
+        exception_handler.send_exception_email(RuntimeError, RuntimeError("boom"), None)
 
-    captured = capsys.readouterr()
-    assert "Failed to send exception email" in captured.out
+    assert "Failed to send exception email" in caplog.text
 
 
 def test_handle_exception_delegates_to_sender(monkeypatch) -> None:

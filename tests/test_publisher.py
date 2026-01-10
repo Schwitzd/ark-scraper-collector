@@ -3,6 +3,8 @@ import importlib
 import json
 import logging
 
+import pytest
+
 
 def _load_publisher(monkeypatch, extra_env=None):
     extra_env = extra_env or {}
@@ -326,3 +328,46 @@ def test_publish_trades_logs_auth_failure(monkeypatch, caplog) -> None:
             raise AssertionError("Expected DummyAuthError to be raised.")
 
     assert "RabbitMQ authentication failed for amqp://user:********@localhost/" in caplog.text
+
+
+def test_publish_trades_closes_connection_on_publish_failure(
+    monkeypatch,
+    caplog,
+) -> None:
+    publisher = _load_publisher(monkeypatch)
+
+    captured = {"closed": False}
+
+    class DummyExchange:
+        async def publish(self, message, routing_key):
+            raise RuntimeError("publish failed")
+
+    class DummyQueue:
+        async def bind(self, exchange, routing_key):
+            return None
+
+    class DummyChannel:
+        async def declare_exchange(self, name, exchange_type, durable):
+            return DummyExchange()
+
+        async def declare_queue(self, name, durable=None, passive=None, **_kwargs):
+            return DummyQueue()
+
+    class DummyConnection:
+        async def channel(self, *args, **kwargs):
+            return DummyChannel()
+
+        async def close(self):
+            captured["closed"] = True
+
+    async def fake_connect_robust(url):
+        return DummyConnection()
+
+    monkeypatch.setattr(publisher.aio_pika, "connect_robust", fake_connect_robust)
+
+    with caplog.at_level(logging.ERROR):
+        with pytest.raises(RuntimeError, match="publish failed"):
+            asyncio.run(publisher.publish_trades([{"ticker": "TSLA"}], "2024-01-02"))
+
+    assert captured["closed"] is True
+    assert "Failed to publish trades to RabbitMQ" in caplog.text

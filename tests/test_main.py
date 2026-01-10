@@ -79,6 +79,25 @@ def test_main_logs_error_when_no_trades(monkeypatch, caplog) -> None:
     assert "Failed to extract trades." in caplog.text
 
 
+def test_main_skips_publish_when_trades_empty(monkeypatch, caplog) -> None:
+    main = _load_main(monkeypatch)
+
+    monkeypatch.setattr(main, "setup_exception_logging", lambda: None)
+    monkeypatch.setattr(main, "download_ark_file", lambda *_: "/tmp/ARK_Trades.xls")
+    monkeypatch.setattr(main, "parse_trades", lambda *_: ("2024-01-02", []))
+
+    def fail_publish(*_args, **_kwargs):
+        raise AssertionError("publish_trades should not be called")
+
+    monkeypatch.setattr(main, "publish_trades", fail_publish)
+    monkeypatch.setattr(main.asyncio, "run", lambda *_: None)
+
+    with caplog.at_level("ERROR"):
+        main.main()
+
+    assert "Failed to extract trades." in caplog.text
+
+
 def test_main_module_invokes_main(monkeypatch) -> None:
     flags = {}
 

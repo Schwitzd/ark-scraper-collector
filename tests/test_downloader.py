@@ -23,6 +23,14 @@ class DummyFile(io.BytesIO):
         return None
 
 
+class CaptureFile(io.BytesIO):
+    def __enter__(self) -> "CaptureFile":
+        return self
+
+    def __exit__(self, exc_type, exc, tb) -> None:
+        return None
+
+
 def test_download_rejects_unexpected_content_type(monkeypatch: pytest.MonkeyPatch) -> None:
     def fake_get(url: str, timeout: int) -> DummyResponse:
         return DummyResponse({"Content-Type": "text/html"}, b"not a spreadsheet")
@@ -75,3 +83,22 @@ def test_download_raises_on_request_exception(monkeypatch: pytest.MonkeyPatch) -
 
     with pytest.raises(RuntimeError, match="Failed to download the file: boom"):
         download_ark_file("https://example.com/file.xls")
+
+
+def test_download_writes_response_body(monkeypatch: pytest.MonkeyPatch) -> None:
+    content = b"spreadsheet-bytes"
+    capture = CaptureFile()
+
+    def fake_get(url: str, timeout: int) -> DummyResponse:
+        return DummyResponse({"Content-Type": "application/vnd.ms-excel"}, content)
+
+    monkeypatch.setattr(
+        "ark_scraper_collector.scraper.downloader.requests.get",
+        fake_get,
+    )
+    monkeypatch.setattr("ark_scraper_collector.scraper.downloader.os.makedirs", lambda *a, **k: None)
+    monkeypatch.setattr("builtins.open", lambda *a, **k: capture)
+
+    download_ark_file("https://example.com/file.xls")
+
+    assert capture.getvalue() == content
